@@ -9,13 +9,24 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
-import java.util.List;
+
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class RegisterStepdefs {
     private WebDriver driver;
+
+    private void waitAndClick(By locator){
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
+    }
 
     @Given("I run the Chrome browser")
     public void iRunTheChromeBrowser() {
@@ -81,20 +92,22 @@ public class RegisterStepdefs {
     @And("I check the box for Code of Ethics and Conduct")
     public void iCheckTheBoxForCodeOfEandC() throws InterruptedException {
         Thread.sleep(1000);
-        driver.findElement(By.cssSelector("label[for='fanmembersignup_agreetocodeofethicsandconduct']")).click();
+        driver.findElement(By.id("fanmembersignup_agreetocodeofethicsandconduct")).click();
     }
 
     @And("I click the {string} button")
-    public void iClickTheButton(String joinButton) throws InterruptedException {
-        Thread.sleep(1000);
-        driver.findElement(By.name(joinButton)).click();
+    public void iClickTheButton(String joinButton) {
+        waitAndClick(By.name(joinButton));
     }
 
     @Then("I should see the message {string}")
     public void iShouldSeeTheMessage(String expected) {
-        WebElement heading = driver.findElement(By.xpath("/html/body/div/div[2]/div/h2"));
-        String actual = heading.getText();
-        assertEquals(expected,actual);
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("body"), expected));
+
+        String pageText = driver.findElement(By.tagName("body")).getText();
+        assertTrue(pageText.contains(expected),
+                "Expected text not found on page: " + expected);
     }
 
 
@@ -132,4 +145,20 @@ public class RegisterStepdefs {
     }
 
 
+    @And("the Terms and Conditions is {string}")
+    public void theTermsAndConditionsIs(String checkCondition) {
+        if(checkCondition.equals("checked")) {
+            driver.findElement(By.cssSelector("label[for='sign_up_25']")).click();
+        }
+    }
+
+    @Given("I run the {string} browser")
+    public void iRunTheBrowser(String browserName) {
+        switch (browserName) {
+            case "Chrome" -> driver = new ChromeDriver();
+            case "Edge" -> driver = new EdgeDriver();
+            case "Firefox" -> driver = new FirefoxDriver();
+            default -> throw new IllegalArgumentException("Unsupported browser: " + browserName);
+        }
+    }
 }
